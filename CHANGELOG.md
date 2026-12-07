@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- CI builds a signed APK with one fixed key and publishes it to GitHub Releases; new builds install over old ones.
+
 ## 0.2.0
 - Pin cards to the top of the home screen.
 - Sort by recent, progress or A-Z.
