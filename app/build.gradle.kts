@@ -34,8 +34,9 @@ android {
     buildTypes {
         debug { signingConfig = appSigning }
         release {
-            isMinifyEnabled = false
             signingConfig = appSigning
+            isMinifyEnabled = true; isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     lint { checkReleaseBuilds = false; abortOnError = false }
@@ -53,6 +54,10 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
