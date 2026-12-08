@@ -65,6 +65,18 @@ interface AurexDao {
     @Query("DELETE FROM entries WHERE itemId = :itemId")
     suspend fun deleteEntriesFor(itemId: Long)
 
+    @Query("UPDATE entries SET text = :text WHERE id = :id")
+    suspend fun setEntryText(id: Long, text: String)
+
+    @Query("UPDATE entries SET kind = :kind, doneAt = :doneAt WHERE id = :id")
+    suspend fun setEntryKind(id: Long, kind: String, doneAt: Long)
+
+    @Query("UPDATE entries SET dueDay = :dueDay WHERE id = :id")
+    suspend fun setEntryDue(id: Long, dueDay: Long)
+
+    @Query("DELETE FROM entries WHERE itemId = :itemId AND kind = 'DONE'")
+    suspend fun deleteDoneEntries(itemId: Long)
+
     @Query("DELETE FROM entries")
     suspend fun deleteAllEntries()
 

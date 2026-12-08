@@ -1,8 +1,13 @@
 package org.aurex
 
 import android.app.Application
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -10,20 +15,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.aurex.data.ALL_KINDS
-import org.aurex.data.ALL_STATUSES
 import org.aurex.data.AppDatabase
 import org.aurex.data.Entry
 import org.aurex.data.Item
 import org.aurex.data.ItemType
 import org.aurex.data.KIND_DONE
 import org.aurex.data.KIND_TODO
-import org.aurex.data.STATUS_ACTIVE
-import org.json.JSONArray
-import org.json.JSONObject
+import org.aurex.data.backupKey
+import org.aurex.data.decodeBackup
+import org.aurex.data.encodeBackup
+import org.aurex.data.selectNew
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val dao = AppDatabase.get(app).dao()
+    private val db = AppDatabase.get(app)
+    private val dao = db.dao()
 
     val items: StateFlow<List<Item>> = dao.observeItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -33,6 +38,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val allEntries: StateFlow<List<Entry>> = dao.observeAllEntries()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Home screen search, filters, sort and scroll position. They live here, so they are still
+    // there after you open a card and come back.
+    var query by mutableStateOf("")
+    var typeFilter by mutableStateOf<String?>(null)
+    var statusFilter by mutableStateOf<String?>(null)
+    var sortMode by mutableStateOf(0)
+    val homeListState = LazyListState()
 
     fun item(id: Long): Flow<Item?> = dao.observeItem(id)
 
@@ -66,10 +79,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.setNotes(id, notes, System.currentTimeMillis()) }
     }
 
+    // One transaction, so a card is never left without its tasks, or tasks without their card.
     fun deleteItem(id: Long) {
         viewModelScope.launch {
-            dao.deleteEntriesFor(id)
-            dao.deleteItem(id)
+            db.withTransaction {
+                dao.deleteEntriesFor(id)
+                dao.deleteItem(id)
+            }
         }
     }
 
@@ -85,7 +101,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun tick(entry: Entry) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            dao.upsertEntry(entry.copy(kind = KIND_DONE, doneAt = now))
+            dao.setEntryKind(entry.id, KIND_DONE, now)
             dao.touch(entry.itemId, now)
         }
     }
@@ -93,7 +109,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Un-tick: back to "Remaining".
     fun untick(entry: Entry) {
         viewModelScope.launch {
-            dao.upsertEntry(entry.copy(kind = KIND_TODO, doneAt = 0))
+            dao.setEntryKind(entry.id, KIND_TODO, 0)
             dao.touch(entry.itemId, System.currentTimeMillis())
         }
     }
@@ -101,19 +117,58 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Turn an idea into a real task.
     fun promote(entry: Entry) {
         viewModelScope.launch {
-            dao.upsertEntry(entry.copy(kind = KIND_TODO))
+            dao.setEntryKind(entry.id, KIND_TODO, 0)
             dao.touch(entry.itemId, System.currentTimeMillis())
         }
     }
 
     fun deleteEntry(entry: Entry) {
-        viewModelScope.launch { dao.deleteEntry(entry.id) }
+        viewModelScope.launch {
+            db.withTransaction {
+                dao.deleteEntry(entry.id)
+                dao.touch(entry.itemId, System.currentTimeMillis())
+            }
+        }
+    }
+
+    // Set or change the due date of a task. dueDay 0 removes the date.
+    fun setDue(entry: Entry, dueDay: Long) {
+        viewModelScope.launch {
+            db.withTransaction {
+                dao.setEntryDue(entry.id, dueDay.coerceAtLeast(0))
+                dao.touch(entry.itemId, System.currentTimeMillis())
+            }
+        }
+    }
+
+    // Change the text of a task, a done task or an idea. Empty or unchanged text does nothing.
+    fun editEntry(entry: Entry, text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty() || clean == entry.text) return
+        viewModelScope.launch {
+            db.withTransaction {
+                dao.setEntryText(entry.id, clean)
+                dao.touch(entry.itemId, System.currentTimeMillis())
+            }
+        }
+    }
+
+    // Remove every ticked task of one card in one step.
+    fun clearDone(itemId: Long) {
+        viewModelScope.launch {
+            db.withTransaction {
+                dao.deleteDoneEntries(itemId)
+                dao.touch(itemId, System.currentTimeMillis())
+            }
+        }
     }
 
     // ---- types ----
     fun addType(name: String) {
         val clean = name.trim()
         if (clean.isEmpty()) return
+        // "book" and "Book" are the same type.
+        if (types.value.any { it.name.equals(clean, ignoreCase = true) }) return
         viewModelScope.launch { dao.insertType(ItemType(clean, types.value.size)) }
     }
 
@@ -131,106 +186,66 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteAllData() {
         viewModelScope.launch {
-            dao.deleteAllEntries()
-            dao.deleteAllItems()
+            db.withTransaction {
+                dao.deleteAllEntries()
+                dao.deleteAllItems()
+            }
         }
     }
 
-    // ---- backup: one plain JSON file ----
+    // ---- backup: one plain JSON file (the format lives in data/Backup.kt) ----
     suspend fun exportJson(): String = withContext(Dispatchers.IO) {
-        val byItem = dao.getEntries().groupBy { it.itemId }
-        val itemsArr = JSONArray()
-        dao.getItems().forEach { i ->
-            val lines = JSONArray()
-            byItem[i.id].orEmpty().forEach { e ->
-                lines.put(
-                    JSONObject()
-                        .put("kind", e.kind)
-                        .put("text", e.text)
-                        .put("createdAt", e.createdAt)
-                        .put("doneAt", e.doneAt)
-                )
-            }
-            itemsArr.put(
-                JSONObject()
-                    .put("title", i.title)
-                    .put("type", i.type)
-                    .put("status", i.status)
-                    .put("now", i.nowText)
-                    .put("notes", i.notes)
-                    .put("createdAt", i.createdAt)
-                    .put("updatedAt", i.updatedAt)
-                    .put("pinned", i.pinned)
-                    .put("entries", lines)
-            )
-        }
-        val typesArr = JSONArray()
-        dao.getTypes().sortedBy { it.sortOrder }.forEach { typesArr.put(it.name) }
-        JSONObject()
-            .put("app", "aurex")
-            .put("version", 1)
-            .put("types", typesArr)
-            .put("items", itemsArr)
-            .toString(2)
+        encodeBackup(dao.getTypes(), dao.getItems(), dao.getEntries())
     }
 
     // Import adds cards that are not already there (same title + type). Returns how many were added.
+    // The whole file is checked first and everything is saved in one transaction, so a bad file
+    // changes nothing. Throws BackupException with a message you can show.
     suspend fun importJson(text: String): Int = withContext(Dispatchers.IO) {
-        val root = JSONObject(text)
-        var order = dao.getTypes().size
-
-        val typeNames = root.optJSONArray("types")
-        if (typeNames != null) {
-            for (i in 0 until typeNames.length()) {
-                val name = typeNames.optString(i).trim()
-                if (name.isNotEmpty()) dao.insertType(ItemType(name, order++))
+        val data = decodeBackup(text)
+        db.withTransaction {
+            val existing = dao.getTypes()
+            var order = existing.size
+            // lower-case name -> the name as it is stored, so "book" and "Book" stay one type
+            val typeByLower = existing.associate { it.name.lowercase() to it.name }.toMutableMap()
+            fun resolveType(name: String): String = typeByLower.getOrPut(name.lowercase()) { name }
+            data.types.forEach { name ->
+                val before = typeByLower.size
+                val resolved = resolveType(name)
+                if (typeByLower.size > before) dao.insertType(ItemType(resolved, order++))
             }
-        }
-
-        val arr = root.getJSONArray("items")
-        val known = dao.getItems().map { it.title.lowercase() + "|" + it.type.lowercase() }.toMutableSet()
-        val nowMs = System.currentTimeMillis()
-        var added = 0
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val title = o.optString("title").trim()
-            if (title.isEmpty()) continue
-            val type = o.optString("type").trim().ifEmpty { "General" }
-            if (!known.add(title.lowercase() + "|" + type.lowercase())) continue
-            dao.insertType(ItemType(type, order++))
-            val status = o.optString("status")
-            val newId = dao.upsertItem(
-                Item(
-                    title = title,
-                    type = type,
-                    status = if (status in ALL_STATUSES) status else STATUS_ACTIVE,
-                    nowText = o.optString("now"),
-                    notes = o.optString("notes"),
-                    createdAt = o.optLong("createdAt", nowMs),
-                    updatedAt = o.optLong("updatedAt", nowMs),
-                    pinned = o.optBoolean("pinned", false)
+            val known = dao.getItems().map { backupKey(it.title, it.type) }.toSet()
+            val fresh = selectNew(data.cards, known)
+            for (card in fresh) {
+                val before = typeByLower.size
+                val cardType = resolveType(card.type)
+                if (typeByLower.size > before) dao.insertType(ItemType(cardType, order++))
+                val newId = dao.upsertItem(
+                    Item(
+                        title = card.title,
+                        type = cardType,
+                        status = card.status,
+                        nowText = card.now,
+                        notes = card.notes,
+                        createdAt = card.createdAt,
+                        updatedAt = card.updatedAt,
+                        pinned = card.pinned
+                    )
                 )
-            )
-            val lines = o.optJSONArray("entries")
-            if (lines != null) {
-                for (j in 0 until lines.length()) {
-                    val e = lines.getJSONObject(j)
-                    val kind = e.optString("kind")
-                    val lineText = e.optString("text").trim()
-                    if (lineText.isEmpty() || kind !in ALL_KINDS) continue
+                for (line in card.lines) {
                     dao.upsertEntry(
                         Entry(
                             itemId = newId,
-                            kind = kind,
-                            text = lineText,
-                            createdAt = e.optLong("createdAt", nowMs),
-                            doneAt = e.optLong("doneAt", 0)
+                            kind = line.kind,
+                            text = line.text,
+                            createdAt = line.createdAt,
+                            doneAt = line.doneAt,
+                            dueDay = line.dueDay
                         )
                     )
                 }
             }
-            added++
+            fresh.size
         }
-        added
     }
 }

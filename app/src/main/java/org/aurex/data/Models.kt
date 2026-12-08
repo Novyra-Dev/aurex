@@ -53,7 +53,9 @@ data class Entry(
     val text: String,
     val createdAt: Long = System.currentTimeMillis(),
     // when a task was ticked off (0 = not done)
-    val doneAt: Long = 0
+    val doneAt: Long = 0,
+    // due date of a task as a day number (days since 1970-01-01, see dueState), 0 = no date
+    @ColumnInfo(defaultValue = "0") val dueDay: Long = 0
 )
 
 // The types you can pick for a card. You create and delete them yourself.

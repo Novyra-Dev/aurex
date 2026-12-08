@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common -->
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+    <string name="back">Back</string>
+    <string name="title_label">Title</string>
+    <string name="type_label">Type</string>
+    <string name="no_types_hint">You have no types yet. This card will use General. Add your own in Settings.</string>
+
+    <!-- Status -->
+    <string name="status_active">Working</string>
+    <string name="status_planned">Planned</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_done">Done</string>
+    <string name="status_dropped">Dropped</string>
+
+    <!-- Home -->
+    <string name="sort_recent">Recent</string>
+    <string name="sort_progress">Progress</string>
+    <string name="sort_az">A-Z</string>
+    <string name="sort_format">Sort: %1$s</string>
+    <string name="settings">Settings</string>
+    <string name="home_summary">%1$d working · %2$d tasks done this week</string>
+    <string name="search">Search</string>
+    <string name="all_types">All types</string>
+    <string name="any_status">Any status</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="empty_hint">Tap + to start your first card, or share text from any app to Aurex.</string>
+    <string name="no_matches_title">No matches</string>
+    <string name="no_matches_hint">Try another search or clear the filters.</string>
+    <string name="working_now">Working now</string>
+    <string name="library">Library</string>
+    <string name="new_card">New card</string>
+    <string name="pinned">Pinned</string>
+    <string name="next_task">Next: %1$s</string>
+    <string name="save_to_aurex">Save to Aurex</string>
+
+    <!-- Card -->
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="share">Share</string>
+    <string name="share_card">Share card</string>
+    <string name="edit">Edit</string>
+    <string name="edit_card">Edit card</string>
+    <string name="delete_card_desc">Delete card</string>
+    <string name="added_on">Added %1$s</string>
+    <string name="working_on_now">Working on now</string>
+    <string name="working_on_now_hint">What are you doing right now?</string>
+    <string name="progress">Progress</string>
+    <string name="progress_text">%1$d of %2$d done · %3$d%%</string>
+    <string name="remaining_count">Remaining (%1$d)</string>
+    <string name="done_count">Done (%1$d)</string>
+    <string name="ideas_count">Ideas (%1$d)</string>
+    <string name="add_task">Add a task</string>
+    <string name="add_idea">Add an idea</string>
+    <string name="add_desc">Add</string>
+    <string name="remove_desc">Remove</string>
+    <string name="clear">Clear</string>
+    <string name="to_task">To task</string>
+    <string name="notes">Notes</string>
+    <string name="notes_hint">Anything else about it</string>
+    <string name="clear_done_title">Clear done tasks?</string>
+    <string name="clear_done_text">All %1$d ticked tasks on this card are removed. Remaining tasks and ideas stay.</string>
+    <string name="delete_card_title">Delete this card?</string>
+    <string name="delete_card_text">Its tasks, ideas and notes are deleted with it.</string>
+    <string name="delete">Delete</string>
+    <string name="edit_line_title">Edit</string>
+    <string name="due_set">Due</string>
+    <string name="clear_due">No date</string>
+    <string name="home_overdue">%1$d overdue</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="your_types">Your types</string>
+    <string name="types_explain">A type is just a name for a kind of card: Project, Game, Book, anything you like.</string>
+    <string name="delete_type_desc">Delete type</string>
+    <string name="new_type">New type</string>
+    <string name="add_type_desc">Add type</string>
+    <string name="type_deleted">Type deleted.</string>
+    <string name="type_in_use">\"%1$s\" is still used by a card. Change or delete those cards first.</string>
+    <string name="backup">Backup</string>
+    <string name="backup_explain">Everything lives only on this phone. A backup is one plain JSON file that you save wherever you want. Nothing is uploaded anywhere.</string>
+    <string name="export_backup">Export backup</string>
+    <string name="import_backup">Import backup</string>
+    <string name="import_explain">Import only adds cards that are not already here (same title and type).</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="export_failed">Export failed: %1$s</string>
+    <string name="import_failed">Import failed: %1$s</string>
+    <string name="import_none">Nothing new to import. Every card is already here.</string>
+    <string name="import_one">Imported 1 new card.</string>
+    <string name="import_many">Imported %1$d new cards.</string>
+    <string name="could_not_open_file">Could not open the file.</string>
+    <string name="unknown_error">unknown error</string>
+    <string name="data">Data</string>
+    <string name="delete_all_button">Delete all my cards</string>
+    <string name="delete_all_title">Delete everything?</string>
+    <string name="delete_all_text">This removes every card, task, idea and note from this phone. Your types stay. Export a backup first if you might want them back.</string>
+    <string name="delete_all_confirm">Delete all</string>
+    <string name="all_deleted">All cards deleted.</string>
+    <string name="about">About</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="about_text">Offline. No account, no ads, no tracking, no internet permission.</string>
+    <string name="from_label">From</string>
+</resources>

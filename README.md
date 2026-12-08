@@ -7,10 +7,11 @@ Aurex is a private tracker for projects, games, books, courses and ideas. Every 
 ## Features
 - **Cards with your own types**: start with Project, Game, Book, Course and Idea, then add or delete types in Settings.
 - **Working on now**: one line on each card that shows on the home screen.
-- **Tasks**: tick a task and it moves to Done with the date. Progress is counted for you.
+- **Tasks**: tick a task and it moves to Done with the date. Progress is counted for you. Tap any task or idea to edit it, and clear all done tasks in one tap.
+- **Due dates**: give a task a date. Dated tasks come first, late ones turn red, and the home screen counts what is overdue.
 - **Ideas**: keep them apart from tasks, and turn one into a task with one tap.
 - **Notes**: free text, saved as you type.
-- **Home screen**: Working now first, then your library. Search, filter by type and by status (Working, Planned, Paused, Done, Dropped).
+- **Home screen**: Working now first, then your library. Search (titles, notes, tasks and ideas), filter by type and by status (Working, Planned, Paused, Done, Dropped). Your search and filters stay when you open a card and come back.
 - **Pin and sort**: pin cards to the top, and sort by recent, progress or A-Z.
 - **Share to Aurex**: share text from any app and it opens the Save dialog with the title filled in.
 - **Share a card**: send a card as plain text, with its tasks as a checklist.
@@ -36,12 +37,15 @@ Android cloud backup is off on purpose, so uninstalling deletes your cards. Expo
 
 Push to GitHub. The workflow in `.github/workflows/build.yml` installs JDK 17 and Gradle 8.9, runs the checks, builds a signed APK, uploads it as the `aurex-apk` artifact and publishes it to the GitHub Release `v<versionName>`.
 
-To build locally you need JDK 17, the Android SDK (platform 34) and Gradle 8.9 (there is no Gradle wrapper in the repo): `gradle :app:assembleRelease`. The APK is created in `app/build/outputs/apk/release/`.
+To build locally you need JDK 17, the Android SDK (platform 35) and Gradle 8.9 (there is no Gradle wrapper in the repo): `gradle :app:assembleRelease`. The APK is created in `app/build/outputs/apk/release/`.
 
 **Signing:** the private key is not in the repository. Add these repository secrets (Settings > Secrets and variables > Actions): `KEYSTORE_B64` (the keystore as base64), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Use the same key in every build and never change it once people have installed the app. Without the secrets the build still works, but it is signed with a temporary debug key and no release is published.
 
+## Tests
+`gradle :app:testDebugUnitTest` runs the unit tests (backup, search and filters, sorting, progress, due dates, share text). CI runs them before every build.
+
 ## Tech
-Kotlin, Jetpack Compose with Material 3, Room. Min SDK 26.
+Kotlin, Jetpack Compose with Material 3, Room. Min SDK 26, target SDK 35.
 
 ## License
 MIT. See [LICENSE](LICENSE).

@@ -20,18 +20,47 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aurex.R
 import org.aurex.data.ItemType
+import org.aurex.data.STATUS_ACTIVE
+import org.aurex.data.STATUS_DONE
+import org.aurex.data.STATUS_DROPPED
+import org.aurex.data.STATUS_PAUSED
+import org.aurex.data.STATUS_PLANNED
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
 
 fun formatDate(ms: Long): String =
     SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(ms))
+
+// A due day (days since 1970-01-01) in the phone's own date style.
+fun formatDay(day: Long): String =
+    LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+// Translated name of a status. An unknown status is shown as it is.
+@Composable
+fun statusText(status: String): String {
+    val res = when (status) {
+        STATUS_ACTIVE -> R.string.status_active
+        STATUS_PLANNED -> R.string.status_planned
+        STATUS_PAUSED -> R.string.status_paused
+        STATUS_DONE -> R.string.status_done
+        STATUS_DROPPED -> R.string.status_dropped
+        else -> null
+    }
+    return if (res != null) stringResource(res) else status
+}
 
 // Small spaced capital label, like WORKING NOW or REMAINING.
 @Composable
@@ -74,8 +103,8 @@ fun ItemDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, String) -> Unit
 ) {
-    var title by remember { mutableStateOf(initialTitle) }
-    var type by remember { mutableStateOf(initialType) }
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var type by rememberSaveable { mutableStateOf(initialType) }
     val typeNames = types.map { it.name }.let { names ->
         if (initialType.isNotBlank() && initialType !in names) names + initialType else names
     }
@@ -89,11 +118,11 @@ fun ItemDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title") },
+                    label = { Text(stringResource(R.string.title_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                SectionLabel("Type")
+                SectionLabel(stringResource(R.string.type_label))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -108,7 +137,7 @@ fun ItemDialog(
                 }
                 if (typeNames.isEmpty()) {
                     Text(
-                        "You have no types yet. This card will use General. Add your own in Settings.",
+                        stringResource(R.string.no_types_hint),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
@@ -122,7 +151,7 @@ fun ItemDialog(
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

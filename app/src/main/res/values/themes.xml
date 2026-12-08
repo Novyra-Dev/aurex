@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The system bar colors are set in MainActivity (edge to edge), not here: Android 15 ignores them. -->
     <style name="Theme.Aurex" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#050607</item>
-        <item name="android:statusBarColor">#050607</item>
-        <item name="android:navigationBarColor">#050607</item>
     </style>
 </resources>

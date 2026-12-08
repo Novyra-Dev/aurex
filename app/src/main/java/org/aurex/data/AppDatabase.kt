@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Item::class, Entry::class, ItemType::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -26,6 +26,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // 0.5.0 -> 0.6.0: adds the due date of a task. Keeps everything you already saved.
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE entries ADD COLUMN dueDay INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         // First launch only: a few starter types. You can delete or add your own in Settings.
         private val starterTypes = listOf("Project", "Game", "Book", "Course", "Idea")
 
@@ -35,7 +42,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "aurex.db"
-                ).addMigrations(MIGRATION_1_2).addCallback(object : RoomDatabase.Callback() {
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
                         starterTypes.forEachIndexed { index, name ->
